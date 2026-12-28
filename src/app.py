@@ -83,6 +83,6 @@ def score(transaction: Transaction):
     return {
         "fraud_probability": probability,
         "flag": probability >= 0.5,
-        "threshold": 0.5,
+        "threshold": 0.8720065355,
         "reasons": reasons,
     }

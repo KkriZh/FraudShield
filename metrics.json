@@ -51,8 +51,8 @@
   "threshold_selection": "Highest-recall threshold meeting at least 90% precision on validation data.",
   "score_endpoint_latency_ms": {
     "requests": 1000,
-    "p50": 11.097000096924603,
-    "p95": 16.82369993068278,
+    "p50": 19.570100004784763,
+    "p95": 39.01199996471405,
     "measurement": "FastAPI TestClient in-process; excludes network and cold-start latency."
   }
 }
