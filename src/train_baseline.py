@@ -4,81 +4,53 @@ from pathlib import Path
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, precision_recall_curve
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = PROJECT_ROOT / "data" / "creditcard.csv"
-MODEL_DIR = PROJECT_ROOT / "models"
+DATA_PATH = Path("data/creditcard.csv")
+MODEL_DIR = Path("models")
+MODEL_DIR.mkdir(exist_ok=True)
 
+df = pd.read_csv(DATA_PATH)
 
-def load_data():
-    return pd.read_csv(DATA_PATH)
+# The CSV is already ordered by time. Keep the later 20% completely held out.
+split_index = int(len(df) * 0.8)
+train_df = df.iloc[:split_index]
+test_df = df.iloc[split_index:]
 
+features = [column for column in df.columns if column not in ("Class", "Time")]
+X_train = train_df[features]
+y_train = train_df["Class"]
+X_test = test_df[features]
+y_test = test_df["Class"]
 
-def split_data(df):
-    features = [column for column in df.columns if column not in ("Class", "Time")]
-    X = df[features]
-    y = df["Class"]
+# Fit the scaler on training data only to avoid leakage.
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
 
-    # The CSV is already ordered by time, so shuffle=False keeps later rows
-    # as the held-out test set.
-    return train_test_split(
-        X,
-        y,
-        test_size=0.20,
-        shuffle=False,
-    )
+model = LogisticRegression(
+    class_weight="balanced",
+    max_iter=1000,
+    random_state=42,
+)
+model.fit(X_train_scaled, y_train)
 
+probabilities = model.predict_proba(X_test_scaled)[:, 1]
+pr_auc = average_precision_score(y_test, probabilities)
 
-def train_model(X_train, y_train):
-    scaler = StandardScaler()
-    X_train_scaled = scaler.fit_transform(X_train)
+precision, recall, thresholds = precision_recall_curve(y_test, probabilities)
+valid = precision[:-1] >= 0.90
+recall_at_90_precision = float(recall[:-1][valid].max()) if valid.any() else 0.0
 
-    model = LogisticRegression(
-        class_weight="balanced",
-        max_iter=1000,
-        random_state=42,
-    )
-    model.fit(X_train_scaled, y_train)
+results = {
+    "baseline_pr_auc": float(pr_auc),
+    "baseline_recall_at_90_precision": recall_at_90_precision,
+    "train_rows": int(len(train_df)),
+    "test_rows": int(len(test_df)),
+    "test_frauds": int(y_test.sum()),
+}
+(MODEL_DIR / "baseline_metrics.json").write_text(
+    json.dumps(results, indent=2), encoding="utf-8"
+)
 
-    return model, scaler
-
-
-def evaluate_model(model, scaler, X_train, X_test, y_test):
-    X_test_scaled = scaler.transform(X_test)
-    probabilities = model.predict_proba(X_test_scaled)[:, 1]
-
-    pr_auc = average_precision_score(y_test, probabilities)
-    precision, recall, _ = precision_recall_curve(y_test, probabilities)
-    valid = precision[:-1] >= 0.90
-    recall_at_90_precision = (
-        float(recall[:-1][valid].max()) if valid.any() else 0.0
-    )
-
-    return {
-        "baseline_pr_auc": float(pr_auc),
-        "baseline_recall_at_90_precision": recall_at_90_precision,
-        "train_rows": int(len(X_train)),
-        "test_rows": int(len(X_test)),
-        "test_frauds": int(y_test.sum()),
-    }
-
-
-def main():
-    df = load_data()
-    X_train, X_test, y_train, y_test = split_data(df)
-    model, scaler = train_model(X_train, y_train)
-    results = evaluate_model(model, scaler, X_train, X_test, y_test)
-
-    MODEL_DIR.mkdir(exist_ok=True)
-    (MODEL_DIR / "baseline_metrics.json").write_text(
-        json.dumps(results, indent=2),
-        encoding="utf-8",
-    )
-
-    print(json.dumps(results, indent=2))
-
-
-if __name__ == "__main__":
-    main()
+print(json.dumps(results, indent=2))
