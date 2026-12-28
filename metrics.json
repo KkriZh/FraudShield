@@ -1,37 +1,16 @@
 {
-  "split": "first 80% train, last 20% test (chronological)",
-  "train_rows": 227845,
-  "test_rows": 56962,
+  "split": {
+    "train": "first 64% (182276 rows)",
+    "validation": "next 16% (45569 rows)",
+    "test": "last 20% (56962 rows)",
+    "reason": "Chronological split simulates scoring future transactions."
+  },
   "test_frauds": 75,
   "baseline": {
-    "pr_auc": 0.7621664347050764,
-    "recall_at_90_precision": 0.68
-  },
-  "xgboost": {
-    "pr_auc": 0.791521515542227,
-    "recall_at_90_precision": 0.746666669845581
-  },
-  "baseline_threshold_report": {
-    "threshold": 0.9999946531680487,
-    "threshold_reason": "Highest recall among thresholds with at least 90% precision on the held-out test set.",
-    "confusion_matrix_labels": [
-      "actual_non_fraud",
-      "actual_fraud"
-    ],
-    "confusion_matrix": [
-      [
-        56882,
-        5
-      ],
-      [
-        24,
-        51
-      ]
-    ]
-  },
-  "xgboost_threshold_report": {
-    "threshold": 0.9116389155387878,
-    "threshold_reason": "Highest recall among thresholds with at least 90% precision on the held-out test set.",
+    "pr_auc": 0.7371064339539637,
+    "precision_at_threshold": 0.8947368421052632,
+    "recall_at_threshold": 0.68,
+    "threshold": 0.9999606604600183,
     "confusion_matrix_labels": [
       "actual_non_fraud",
       "actual_fraud"
@@ -42,9 +21,30 @@
         6
       ],
       [
-        19,
-        56
+        24,
+        51
       ]
     ]
-  }
+  },
+  "xgboost": {
+    "pr_auc": 0.7952767080205133,
+    "precision_at_threshold": 0.890625,
+    "recall_at_threshold": 0.76,
+    "threshold": 0.8720065355300903,
+    "confusion_matrix_labels": [
+      "actual_non_fraud",
+      "actual_fraud"
+    ],
+    "confusion_matrix": [
+      [
+        56880,
+        7
+      ],
+      [
+        18,
+        57
+      ]
+    ]
+  },
+  "threshold_selection": "Highest-recall threshold meeting at least 90% precision on validation data."
 }

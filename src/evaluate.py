@@ -11,7 +11,10 @@ from sklearn.metrics import (
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
-df = pd.read_csv("data/creditcard.csv")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA_PATH = PROJECT_ROOT / "data" / "creditcard.csv"
+
+df = pd.read_csv(DATA_PATH)
 features = [c for c in df.columns if c not in ("Class", "Time")]
 
 n = len(df)
@@ -35,7 +38,7 @@ def choose_threshold(y_true, probabilities, minimum_precision=0.90):
         return 1.0
 
     eligible_indices = eligible.nonzero()[0]
-    best_index = eligible_indices[recall[eligible].argmax()]
+    best_index = eligible_indices[recall[:-1][eligible].argmax()]
     return float(thresholds[best_index])
 
 
@@ -103,5 +106,7 @@ results = {
     ),
 }
 
-Path("metrics.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+PROJECT_ROOT.joinpath("metrics.json").write_text(
+    json.dumps(results, indent=2), encoding="utf-8"
+)
 print(json.dumps(results, indent=2))
