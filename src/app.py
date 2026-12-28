@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import shap
 import joblib
 import pandas as pd
 from fastapi import FastAPI
@@ -9,7 +9,7 @@ MODEL_PATH = Path("models/xgboost.joblib")
 bundle = joblib.load(MODEL_PATH)
 model = bundle["model"]
 features = bundle["features"]
-
+explainer = shap.TreeExplainer(model)
 app = FastAPI(title="FraudShield API", version="0.1.0")
 
 
@@ -59,10 +59,30 @@ def score(transaction: Transaction):
     row = transaction.model_dump()
     X = pd.DataFrame([{name: row[name] for name in features}], columns=features)
     probability = float(model.predict_proba(X)[0, 1])
+    shap_values = explainer.shap_values(X)
+    values = shap_values[0] if getattr(shap_values, "ndim", 0) == 2 else shap_values
+    top_indices = sorted(
+        range(len(values)),
+        key=lambda index: abs(float(values[index])),
+        reverse=True,
+    )[:3]
+
+    reasons = [
+        {
+            "feature": features[index],
+            "shap_value": float(values[index]),
+            "direction": (
+                "increases_fraud_score"
+                if values[index] > 0
+                else "decreases_fraud_score"
+            ),
+        }
+        for index in top_indices
+    ]
 
     return {
         "fraud_probability": probability,
         "flag": probability >= 0.5,
         "threshold": 0.5,
-        "reasons": [],
+        "reasons": reasons,
     }

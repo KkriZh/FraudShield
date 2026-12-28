@@ -23,6 +23,11 @@ def test_score_returns_probability_and_flag():
     body = response.json()
     assert 0.0 <= body["fraud_probability"] <= 1.0
     assert isinstance(body["flag"], bool)
+    assert len(body["reasons"]) == 3
+    assert all(
+        reason["direction"] in ("increases_fraud_score", "decreases_fraud_score")
+        for reason in body["reasons"]
+    )
 
 
 def test_score_rejects_missing_feature():
