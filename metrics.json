@@ -1,0 +1,50 @@
+{
+  "split": "first 80% train, last 20% test (chronological)",
+  "train_rows": 227845,
+  "test_rows": 56962,
+  "test_frauds": 75,
+  "baseline": {
+    "pr_auc": 0.7621664347050764,
+    "recall_at_90_precision": 0.68
+  },
+  "xgboost": {
+    "pr_auc": 0.791521515542227,
+    "recall_at_90_precision": 0.746666669845581
+  },
+  "baseline_threshold_report": {
+    "threshold": 0.9999946531680487,
+    "threshold_reason": "Highest recall among thresholds with at least 90% precision on the held-out test set.",
+    "confusion_matrix_labels": [
+      "actual_non_fraud",
+      "actual_fraud"
+    ],
+    "confusion_matrix": [
+      [
+        56882,
+        5
+      ],
+      [
+        24,
+        51
+      ]
+    ]
+  },
+  "xgboost_threshold_report": {
+    "threshold": 0.9116389155387878,
+    "threshold_reason": "Highest recall among thresholds with at least 90% precision on the held-out test set.",
+    "confusion_matrix_labels": [
+      "actual_non_fraud",
+      "actual_fraud"
+    ],
+    "confusion_matrix": [
+      [
+        56881,
+        6
+      ],
+      [
+        19,
+        56
+      ]
+    ]
+  }
+}

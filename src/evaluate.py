@@ -6,6 +6,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, precision_recall_curve
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
+from sklearn.metrics import confusion_matrix
 
 df = pd.read_csv("data/creditcard.csv")
 split = int(len(df) * 0.8)
@@ -23,7 +24,26 @@ def metrics(y_true, probabilities):
         "recall_at_90_precision": float(recall[:-1][valid].max()) if valid.any() else 0.0,
     }
 
+def threshold_report(y_true, probabilities):
+    # Choose the highest-recall threshold that still reaches 90% precision.
+    precision, recall, thresholds = precision_recall_curve(y_true, probabilities)
+    eligible = precision[:-1] >= 0.90
 
+    if not eligible.any():
+        threshold = 1.0
+    else:
+        best_index = recall[:-1][eligible].argmax()
+        threshold = float(thresholds[eligible][best_index])
+
+    predictions = (probabilities >= threshold).astype(int)
+    matrix = confusion_matrix(y_true, predictions, labels=[0, 1])
+
+    return {
+        "threshold": threshold,
+        "threshold_reason": "Highest recall among thresholds with at least 90% precision on the held-out test set.",
+        "confusion_matrix_labels": ["actual_non_fraud", "actual_fraud"],
+        "confusion_matrix": matrix.tolist(),
+    }
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
@@ -54,6 +74,8 @@ results = {
     "test_frauds": int(y_test.sum()),
     "baseline": metrics(y_test, baseline_prob),
     "xgboost": metrics(y_test, xgb_prob),
+    "baseline_threshold_report": threshold_report(y_test, baseline_prob),
+    "xgboost_threshold_report": threshold_report(y_test, xgb_prob),
 }
 
 Path("metrics.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
