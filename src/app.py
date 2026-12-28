@@ -4,7 +4,7 @@ import joblib
 import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
-
+THRESHOLD = 0.8720065355300903
 MODEL_PATH = Path("models/xgboost.joblib")
 bundle = joblib.load(MODEL_PATH)
 model = bundle["model"]
@@ -82,7 +82,7 @@ def score(transaction: Transaction):
 
     return {
         "fraud_probability": probability,
-        "flag": probability >= 0.5,
-        "threshold": 0.8720065355,
+        "flag": probability >= THRESHOLD,
+        "threshold": THRESHOLD,
         "reasons": reasons,
     }
