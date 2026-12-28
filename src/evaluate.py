@@ -1,6 +1,14 @@
 import json
 from pathlib import Path
+import sys
+import time
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from fastapi.testclient import TestClient
+from src.app import app
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -11,7 +19,6 @@ from sklearn.metrics import (
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = PROJECT_ROOT / "data" / "creditcard.csv"
 
 df = pd.read_csv(DATA_PATH)
@@ -44,22 +51,29 @@ def choose_threshold(y_true, probabilities, minimum_precision=0.90):
 
 def report(y_true, probabilities, threshold):
     predictions = (probabilities >= threshold).astype(int)
-    precision, recall, _ = precision_recall_curve(y_true, probabilities)
+    precision_curve, recall_curve, _ = precision_recall_curve(y_true, probabilities)
+    eligible = precision_curve[:-1] >= 0.90
+    recall_at_90_precision = (
+        float(recall_curve[:-1][eligible].max()) if eligible.any() else 0.0
+    )
+
+    true_positives = int(((predictions == 1) & (y_true.to_numpy() == 1)).sum())
+
     return {
         "pr_auc": float(average_precision_score(y_true, probabilities)),
-        "precision_at_threshold": float(
-            ((predictions & y_true.to_numpy()).sum() / max(predictions.sum(), 1))
+        "recall_at_90_precision": recall_at_90_precision,
+        "precision_at_validation_threshold": float(
+            true_positives / max(int(predictions.sum()), 1)
         ),
-        "recall_at_threshold": float(
-            ((predictions & y_true.to_numpy()).sum() / max(y_true.sum(), 1))
+        "recall_at_validation_threshold": float(
+            true_positives / max(int(y_true.sum()), 1)
         ),
-        "threshold": threshold,
+        "threshold_selected_on_validation": threshold,
         "confusion_matrix_labels": ["actual_non_fraud", "actual_fraud"],
         "confusion_matrix": confusion_matrix(
             y_true, predictions, labels=[0, 1]
         ).tolist(),
     }
-
 
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
@@ -105,7 +119,30 @@ results = {
         "Highest-recall threshold meeting at least 90% precision on validation data."
     ),
 }
+client = TestClient(app)
 
+sample = {
+    "Time": 1000.0,
+    "Amount": 25.5,
+    **{f"V{i}": 0.0 for i in range(1, 29)},
+}
+
+latencies_ms = []
+
+for _ in range(1000):
+    start = time.perf_counter()
+    response = client.post("/score", json=sample)
+    latencies_ms.append((time.perf_counter() - start) * 1000)
+    response.raise_for_status()
+
+latencies_ms.sort()
+
+results["score_endpoint_latency_ms"] = {
+    "requests": len(latencies_ms),
+    "p50": latencies_ms[499],
+    "p95": latencies_ms[949],
+    "measurement": "FastAPI TestClient in-process; excludes network and cold-start latency.",
+}
 PROJECT_ROOT.joinpath("metrics.json").write_text(
     json.dumps(results, indent=2), encoding="utf-8"
 )
