@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827"><title>FraudShield — Transaction security</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="brand-mark">F</span><span>fraud<span class="brand-light">shield</span><small>RISK OPERATIONS</small></span></a>
+    <div class="nav-label">WORKSPACE</div><a class="nav-item active" href="#overview"><span class="nav-icon">◫</span> Overview</a><a class="nav-item" href="#screen"><span class="nav-icon">⌕</span> Screen transaction</a><a class="nav-item" href="#batch"><span class="nav-icon">▤</span> Batch analysis</a>
+    <div class="side-bottom"><div class="model-card"><span class="pulse"></span><div><b>Model online</b><small>XGBoost · v1.0</small></div></div><div class="profile"><span class="avatar">A</span><div><b>Analyst workspace</b><small>Local session</small></div><span class="dots">···</span></div></div>
+  </aside>
+  <main class="main" id="overview">
+    <header class="topbar"><div class="crumb">Workspace <span>/</span> Overview</div><div class="top-actions"><span class="live"><i></i> SYSTEM OPERATIONAL</span><button class="icon-button" title="Refresh status" id="refresh">↻</button></div></header>
+    <div class="content">
+      <section class="welcome"><div><div class="eyebrow">MONDAY, TRANSACTION MONITORING</div><h1>Good to have you here<span>.</span></h1><p>Review a transaction or scan a file for potential fraud risk.</p></div><div class="date-chip"><span>◷</span> Real-time scoring</div></section>
+      <section class="stat-grid">
+        <article class="stat-card"><div class="stat-head"><span>MODEL STATUS</span><span class="stat-icon green">✓</span></div><div class="stat-value">Ready</div><div class="stat-foot"><span class="green-text">●</span> API connected <span class="tiny-tag">LIVE</span></div></article>
+        <article class="stat-card"><div class="stat-head"><span>FLAG THRESHOLD</span><span class="stat-icon purple">⌁</span></div><div class="stat-value" id="threshold">87.2<span class="unit">%</span></div><div class="stat-foot">Scores at or above this are flagged</div></article>
+        <article class="stat-card"><div class="stat-head"><span>MODEL INPUTS</span><span class="stat-icon blue">▦</span></div><div class="stat-value">29<span class="unit"> features</span></div><div class="stat-foot">28 anonymized + amount</div></article>
+        <article class="stat-card"><div class="stat-head"><span>YOUR REVIEWS</span><span class="stat-icon amber">◷</span></div><div class="stat-value" id="review-count">0</div><div class="stat-foot">Scored in this browser session</div></article>
+      </section>
+      <div class="section-heading"><div><h2>Transaction screening</h2><p>Choose how you want to assess transaction risk.</p></div><div class="tabs"><button class="tab selected" data-panel="single">Single transaction</button><button class="tab" data-panel="batch">Batch CSV</button></div></div>
+      <section class="work-grid" id="screen">
+        <article class="panel input-panel" id="single-panel"><div class="panel-heading"><div class="panel-symbol">⌖</div><div><h3>Transaction details</h3><p>Enter the model inputs to get a risk assessment.</p></div></div>
+          <div class="field-row"><label>Transaction amount <span>Required</span><div class="input-wrap"><span class="currency">$</span><input id="amount" type="number" min="0" step="0.01" value="25.50" placeholder="0.00"></div></label><label>Time from dataset start <span>Seconds</span><div class="input-wrap"><span class="field-glyph">◷</span><input id="time" type="number" min="0" step="1" value="1000" placeholder="0"></div></label></div>
+          <details class="advanced"><summary><span class="chevron">›</span><span><b>Advanced model inputs</b><small>28 anonymized PCA values (V1–V28)</small></span><span class="auto-badge">DEFAULT 0</span></summary><div class="advanced-note">These values come from the original feature transformation and usually cannot be entered by hand. Use a dataset export with the V1–V28 columns for a meaningful prediction. Defaults are zero for demonstration only.</div><div class="feature-grid" id="feature-grid"></div></details>
+          <div class="form-note"><span>ⓘ</span><span>The model uses amount and 28 anonymized values. Time is recorded but was not used by this trained model. Zero PCA values are for demonstration only.</span></div>
+          <button class="primary-button" id="score-button"><span>◈</span> Analyze transaction <span class="button-arrow">→</span></button>
+        </article>
+        <article class="panel result-panel" id="result-panel"><div class="result-top"><div><div class="result-label">RISK ASSESSMENT</div><h3 id="result-title">Awaiting transaction</h3></div><span class="result-state" id="result-state">READY</span></div>
+          <div class="empty-state" id="empty-state"><div class="shield-art"><span>✓</span></div><b>Your assessment will appear here</b><p>Enter transaction details and run an analysis to see its fraud probability and the model’s top contributing features.</p></div>
+          <div class="result-content hidden" id="result-content"><div class="risk-meter"><div class="meter-ring" id="meter-ring"><div><strong id="probability">0%</strong><small>fraud probability</small></div></div><div class="risk-copy"><b id="risk-summary">Low risk</b><p id="risk-description"></p><div class="threshold-line">Flag threshold <b id="threshold-inline">87.2%</b></div></div></div><div class="reason-heading"><b>Top model signals</b><span>SHAP contribution</span></div><div id="reasons" class="reasons"></div><div class="result-disclaimer">Model output is a screening signal. Review the underlying transaction before taking action.</div></div>
+          <div class="loading-state hidden" id="loading-state"><div class="spinner"></div><b>Analyzing transaction</b><p>Running model and generating explanation…</p></div>
+        </article>
+      </section>
+      <section class="panel batch-panel hidden" id="batch-panel"><div class="batch-intro"><div class="panel-symbol">▤</div><div><h3>Batch transaction analysis</h3><p>Upload a CSV with the complete model feature set. Up to 5,000 rows per file.</p></div></div><div class="dropzone" id="dropzone"><div class="upload-icon">⇧</div><b>Drop your CSV here</b><span>or <label for="csv-file">browse files</label> · maximum 5,000 rows</span><input id="csv-file" type="file" accept=".csv,text/csv" hidden><div class="required-columns">Required columns: Amount, V1–V28 (Time optional; not used by model)</div></div><div class="batch-results hidden" id="batch-results"></div><div class="batch-error hidden" id="batch-error"></div><div class="csv-help"><b>Need the right format?</b><span>Include headers named exactly <code>Amount</code> and <code>V1</code> through <code>V28</code>. Values must be numeric.</span><a href="/openapi.json" target="_blank">View API schema ↗</a></div></section>
+      <footer>FraudShield <span>•</span> Risk screening powered by XGBoost <span class="footer-right">For research and demonstration use</span></footer>
+    </div>
+  </main>
+  <div class="toast hidden" id="toast"></div><script src="/static/app.js"></script>
+</body></html>

@@ -1,0 +1,8 @@
+{
+  "xgboost_pr_auc": 0.791521515542227,
+  "xgboost_recall_at_90_precision": 0.746666669845581,
+  "train_rows": 227845,
+  "test_rows": 56962,
+  "test_frauds": 75,
+  "scale_pos_weight": 545.3908872901678
+}

@@ -1,0 +1,7 @@
+{
+  "baseline_pr_auc": 0.7621664347050764,
+  "baseline_recall_at_90_precision": 0.68,
+  "train_rows": 227845,
+  "test_rows": 56962,
+  "test_frauds": 75
+}
