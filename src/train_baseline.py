@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-
+import joblib
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, precision_recall_curve
@@ -34,7 +34,10 @@ model = LogisticRegression(
     random_state=42,
 )
 model.fit(X_train_scaled, y_train)
-
+joblib.dump(
+    {"model": model, "scaler": scaler, "features": features},
+    MODEL_DIR / "baseline.joblib",
+)
 probabilities = model.predict_proba(X_test_scaled)[:, 1]
 pr_auc = average_precision_score(y_test, probabilities)
 

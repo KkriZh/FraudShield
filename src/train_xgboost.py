@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-
+import joblib
 import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve
 from xgboost import XGBClassifier
@@ -32,7 +32,10 @@ model = XGBClassifier(
     n_jobs=-1,
 )
 model.fit(X_train, y_train)
-
+joblib.dump(
+    {"model": model, "features": features},
+    MODEL_DIR / "xgboost.joblib",
+)
 probabilities = model.predict_proba(X_test)[:, 1]
 pr_auc = average_precision_score(y_test, probabilities)
 
